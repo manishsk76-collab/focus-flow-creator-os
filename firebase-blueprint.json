@@ -1,0 +1,86 @@
+{
+  "entities": {
+    "profile": {
+      "title": "CreatorProfile",
+      "description": "The user's creator profile configuration",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "businessName": { "type": "string" },
+        "upiId": { "type": "string" }
+      },
+      "required": ["name", "email", "businessName", "upiId"]
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "A client, studio boss, or freelance collaborator contact record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "type": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["id", "name", "email", "phone", "type", "notes"]
+    },
+    "project": {
+      "title": "Project",
+      "description": "A photo/video shoot project or booking record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "date": { "type": "string" },
+        "slot": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string" },
+        "role": { "type": "string" },
+        "clientId": { "type": "string" },
+        "crewIds": {
+          "type": "array"
+        },
+        "totalBudget": { "type": "number" },
+        "studioBossId": { "type": "string" },
+        "dayRate": { "type": "number" }
+      },
+      "required": ["id", "title", "date", "slot", "location", "status", "role"]
+    },
+    "transaction": {
+      "title": "Transaction",
+      "description": "A financial transaction ledger record (income invoice or crew expense payout)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "amount": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "paymentStatus": { "type": "string" },
+        "projectId": { "type": "string" },
+        "recipientName": { "type": "string" },
+        "recipientUpi": { "type": "string" }
+      },
+      "required": ["id", "type", "amount", "dueDate", "paymentStatus", "projectId"]
+    }
+  },
+  "firestore": {
+    "users/{userId}/profile/info": {
+      "schema": "profile",
+      "description": "The private creator profile details for the user"
+    },
+    "users/{userId}/contacts/{contactId}": {
+      "schema": "contact",
+      "description": "List of contacts stored by the user"
+    },
+    "users/{userId}/projects/{projectId}": {
+      "schema": "project",
+      "description": "List of projects or shoot bookings stored by the user"
+    },
+    "users/{userId}/transactions/{transactionId}": {
+      "schema": "transaction",
+      "description": "List of financial ledger transactions associated with user's projects"
+    }
+  }
+}

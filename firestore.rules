@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+    
+    // Validator Helpers for Profile
+    function isValidProfile(profile) {
+      return profile.keys().hasAll(['name', 'email', 'businessName', 'upiId'])
+        && profile.keys().size() == 4
+        && profile.name is string && profile.name.size() > 0 && profile.name.size() <= 200
+        && profile.email is string && profile.email.size() > 0 && profile.email.size() <= 200
+        && profile.businessName is string && profile.businessName.size() <= 200
+        && profile.upiId is string && profile.upiId.size() <= 200;
+    }
+    
+    // Validator Helpers for Contact
+    function isValidContact(contact) {
+      return contact.keys().hasAll(['id', 'name', 'email', 'phone', 'type', 'notes'])
+        && contact.keys().size() == 6
+        && contact.id is string && contact.id.size() <= 128
+        && contact.name is string && contact.name.size() > 0 && contact.name.size() <= 200
+        && contact.email is string && contact.email.size() <= 200
+        && contact.phone is string && contact.phone.size() <= 40
+        && contact.type is string && contact.type.size() <= 100
+        && contact.notes is string && contact.notes.size() <= 5000;
+    }
+    
+    // Validator Helpers for Project
+    function isValidProject(project) {
+      return project.keys().hasAll(['id', 'title', 'date', 'slot', 'location', 'status', 'role'])
+        && project.id is string && project.id.size() <= 128
+        && project.title is string && project.title.size() > 0 && project.title.size() <= 200
+        && project.date is string && project.date.size() <= 40
+        && project.slot is string && project.slot.size() <= 40
+        && project.location is string && project.location.size() <= 500
+        && project.status is string && project.status.size() <= 40
+        && project.role is string && project.role.size() <= 40
+        && (!project.keys().contains('clientId') || (project.clientId is string && project.clientId.size() <= 128))
+        && (!project.keys().contains('crewIds') || (project.crewIds is list && project.crewIds.size() <= 50))
+        && (!project.keys().contains('totalBudget') || (project.totalBudget is number))
+        && (!project.keys().contains('studioBossId') || (project.studioBossId is string && project.studioBossId.size() <= 128))
+        && (!project.keys().contains('dayRate') || (project.dayRate is number));
+    }
+    
+    // Validator Helpers for Transaction
+    function isValidTransaction(tx) {
+      return tx.keys().hasAll(['id', 'type', 'amount', 'dueDate', 'paymentStatus', 'projectId'])
+        && tx.id is string && tx.id.size() <= 128
+        && tx.type is string && tx.type.size() <= 100
+        && tx.amount is number
+        && tx.dueDate is string && tx.dueDate.size() <= 40
+        && tx.paymentStatus is string && tx.paymentStatus.size() <= 100
+        && tx.projectId is string && tx.projectId.size() <= 128
+        && (!tx.keys().contains('recipientName') || (tx.recipientName is string && tx.recipientName.size() <= 200))
+        && (!tx.keys().contains('recipientUpi') || (tx.recipientUpi is string && tx.recipientUpi.size() <= 200));
+    }
+
+    // Users Match Block
+    match /users/{userId} {
+      // Allow Profile
+      match /profile/info {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isEmailVerified() && isValidProfile(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+      
+      // Contacts sub-collection
+      match /contacts/{contactId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isEmailVerified() && isValidId(contactId) && isValidContact(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+      
+      // Projects sub-collection
+      match /projects/{projectId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isEmailVerified() && isValidId(projectId) && isValidProject(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+      
+      // Transactions sub-collection
+      match /transactions/{transactionId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isEmailVerified() && isValidId(transactionId) && isValidTransaction(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+  }
+}
